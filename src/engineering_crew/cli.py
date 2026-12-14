@@ -5,9 +5,6 @@
     engineering-crew run --file spec.txt    your own requirement, from a file
     engineering-crew doctor                 check Docker, uv and the API key
     engineering-crew show                   list the built-in requirements
-
-The MCP patch is imported before the crew, because it monkey-patches CrewAI's
-tool resolver and has to be in place before any agent resolves its MCP tools.
 """
 
 from __future__ import annotations
@@ -23,7 +20,7 @@ from pathlib import Path
 warnings.filterwarnings("ignore", category=SyntaxWarning, module="pysbd")
 
 from engineering_crew import (  # noqa: E402
-    crewai_mcp_patch,  # noqa: F401  imported for its side effect: applies the MCP patch
+    crewai_mcp_patch,  # noqa: F401  applies the patch on import
     settings,
 )
 from engineering_crew import requirements as requirement_catalogue  # noqa: E402
@@ -31,12 +28,6 @@ from engineering_crew.tools.sandbox import docker_available, reset_sandbox  # no
 
 
 def _doctor() -> int:
-    """Check everything the crew needs before it starts spending money.
-
-    Docker is the one that matters. Without it the agents write code perfectly
-    happily and every attempt to run it fails, so the test engineer spends its
-    whole budget "fixing" code that was never broken.
-    """
     print("Engineering crew environment check\n")
 
     ok = bool(settings.OPENAI_API_KEY)
@@ -89,9 +80,7 @@ def _run(args: argparse.Namespace) -> int:
             "Start Docker Desktop, or pass --allow-no-docker to proceed anyway."
         )
 
-    # The task YAML declares output_file paths relative to the working directory
-    # (CrewAI resolves them against cwd), so anchor the run at the project root
-    # and the design and test summary land in the sandbox wherever you invoked from.
+    # CrewAI resolves output_file paths against the working directory
     os.chdir(settings.PROJECT_ROOT)
 
     from engineering_crew.crew import EngineeringCrew
@@ -131,7 +120,7 @@ def main(argv: list[str] | None = None) -> int:
         help="run even though code execution will fail (not recommended)",
     )
 
-    # So a bare `engineering-crew` behaves as `engineering-crew run`.
+    # no subcommand means run
     parser.set_defaults(requirement=requirement_catalogue.DEFAULT, file=None, allow_no_docker=False)
 
     args = parser.parse_args(argv)

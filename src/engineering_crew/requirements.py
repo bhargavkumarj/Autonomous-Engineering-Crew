@@ -1,15 +1,4 @@
-"""Built-in requirements to run the crew against.
-
-A requirement is the crew's entire input: one block of plain English describing
-what the software should do. Everything else — the design, the modules, the API,
-the UI, the tests — is produced by the agents.
-
-These are deliberately of the same size and shape: a self-contained domain with
-clear invariants that a test engineer can actually assert on. That is not
-incidental. Requirements with vague success conditions ("make it user-friendly")
-produce crews that argue with themselves; requirements with hard rules ("prevent
-withdrawing below zero") produce tests that either pass or do not.
-"""
+"""Built-in requirements to run the crew against."""
 
 from __future__ import annotations
 

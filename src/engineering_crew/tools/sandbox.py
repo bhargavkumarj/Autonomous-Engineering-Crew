@@ -1,14 +1,7 @@
-"""The sandbox: how agents write code, and how they run it without touching your machine.
+"""Tools for writing code and running it in a Docker container.
 
-Four tools. Three are trivial file operations. The fourth, ``run_sandbox_python``,
-is the one that matters: it executes agent-authored code inside an ephemeral
-Docker container with only the sandbox directory mounted. The agents never get a
-shell on the host. The file tools do run on the host, so every filename they are
-given is checked by ``resolve_in_sandbox`` first.
-
-That boundary is what makes the whole project defensible. An agent that writes
-code is unremarkable; an agent that *runs* code is a security question, and the
-answer here is a process boundary rather than a promise in a prompt.
+Only the sandbox directory is mounted. The file tools run on the host, so they
+check every filename with ``resolve_in_sandbox``.
 """
 
 from __future__ import annotations
@@ -25,11 +18,7 @@ SANDBOX_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def reset_sandbox() -> None:
-    """Wipe the sandbox and re-initialise it as a fresh uv project with gradio.
-
-    Called at the start of every run. Without it a crew inherits the previous
-    run's files and the test engineer starts "fixing" code nobody asked for.
-    """
+    """Delete the sandbox and recreate it as a uv project with gradio."""
     if SANDBOX_DIR.exists():
         shutil.rmtree(SANDBOX_DIR)
     SANDBOX_DIR.mkdir(parents=True)
@@ -38,7 +27,7 @@ def reset_sandbox() -> None:
 
 
 def docker_available() -> bool:
-    """Whether Docker is installed and its daemon is actually running."""
+    """True if Docker is installed and the daemon is running."""
     if not shutil.which("docker"):
         return False
     probe = subprocess.run(["docker", "info"], capture_output=True, timeout=30)
@@ -159,10 +148,7 @@ def _never_cache(*_args, **_kwargs) -> bool:
     return False
 
 
-# CrewAI caches tool results by default, which is right for a pure lookup and
-# catastrophic here: the sandbox mutates between calls (files appear, change and
-# get executed), so a cached "the tests failed" would be replayed to an agent
-# that has since fixed the code, and the test engineer would loop forever fixing
-# an error that no longer exists. Opt every sandbox tool out.
+# CrewAI caches tool results by default. The files change between calls, so a cached
+# result would show the agent an error it has already fixed.
 for _sandbox_tool in sandbox_tools:
     _sandbox_tool.cache_function = _never_cache

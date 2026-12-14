@@ -1,9 +1,3 @@
-"""Tests for the boundary on the file tools.
-
-These tools run on the host, not in Docker, so this check is the only thing
-between an agent-supplied filename and the rest of the disk.
-"""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -15,7 +9,6 @@ from engineering_crew.tools.paths import resolve_in_sandbox
 
 @pytest.fixture
 def root(tmp_path: Path) -> Path:
-    """A sandbox with a secret file next to it, and a sibling sharing its name prefix."""
     sandbox = tmp_path / "sandbox"
     sandbox.mkdir()
     (tmp_path / "secret.txt").write_text("secret")
@@ -43,7 +36,6 @@ def test_a_symlink_out_of_the_sandbox_is_refused(root: Path) -> None:
 
 
 def test_the_tools_refuse_to_leave_the_sandbox(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The check only matters if every tool that takes a filename uses it."""
     pytest.importorskip("crewai")
     from engineering_crew.tools import sandbox
 

@@ -218,8 +218,6 @@ enforcing it.
 
 ## 8. Failure modes
 
-Worth knowing, because they are what an interviewer will probe:
-
 | Failure | Cause | Mitigation today |
 |---|---|---|
 | Frontend uses a stale Gradio API | knowledge cutoff | Context7 + design-time guidance; the `_validate.py` script catches construction errors |
