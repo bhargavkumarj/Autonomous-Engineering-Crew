@@ -144,6 +144,7 @@ src/engineering_crew/
 │   ├── agents.yaml          roles, goals, backstories, per-agent models
 │   └── tasks.yaml           descriptions, expected outputs, context dependencies
 └── tools/
+    ├── paths.py           keeps the file tools inside the sandbox
     └── sandbox.py         read / write / list / RUN-in-Docker
 sandbox/                   wiped and recreated at the start of every run
 ```
@@ -177,7 +178,8 @@ suffices. That split is most of the difference between a $3 run and a $0.40 one.
 uv run --extra dev pytest
 ```
 
-25 tests, no API key, no Docker, a quarter of a second. They validate the
+37 tests, no API key, no Docker. 12 check that the file tools cannot leave the
+sandbox. The other 25 validate the
 declarative configuration the way CrewAI will read it — every task names an agent
 that exists, every `context` entry points at an earlier task, every `{placeholder}`
 is supplied at kickoff, no `output_file` escapes the sandbox. Each of those fails

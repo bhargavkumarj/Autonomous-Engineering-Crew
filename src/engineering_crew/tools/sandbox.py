@@ -3,7 +3,8 @@
 Four tools. Three are trivial file operations. The fourth, ``run_sandbox_python``,
 is the one that matters: it executes agent-authored code inside an ephemeral
 Docker container with only the sandbox directory mounted. The agents never get a
-shell on the host, and nothing they write survives the container.
+shell on the host. The file tools do run on the host, so every filename they are
+given is checked by ``resolve_in_sandbox`` first.
 
 That boundary is what makes the whole project defensible. An agent that writes
 code is unremarkable; an agent that *runs* code is a security question, and the
@@ -18,6 +19,7 @@ import subprocess
 from crewai.tools import tool
 
 from engineering_crew.settings import DOCKER_IMAGE, EXECUTION_TIMEOUT_S, SANDBOX_DIR, SANDBOX_PYTHON
+from engineering_crew.tools.paths import resolve_in_sandbox
 
 SANDBOX_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -66,7 +68,10 @@ def read_sandbox_file(filename: str) -> str:
     Returns:
         The file's contents, or a message if the file does not exist.
     """
-    path = SANDBOX_DIR / filename
+    try:
+        path = resolve_in_sandbox(SANDBOX_DIR, filename)
+    except ValueError as error:
+        return str(error)
     if not path.is_file():
         return f"No such file in the sandbox: {filename}"
     return path.read_text()
@@ -84,7 +89,10 @@ def write_sandbox_file(filename: str, content: str) -> str:
     Returns:
         A confirmation message.
     """
-    path = SANDBOX_DIR / filename
+    try:
+        path = resolve_in_sandbox(SANDBOX_DIR, filename)
+    except ValueError as error:
+        return str(error)
     path.write_text(content)
     return f"Wrote {len(content)} characters to {filename}."
 
@@ -106,6 +114,10 @@ def run_sandbox_python(filename: str) -> str:
     Returns:
         A labeled block containing the exit code, stdout, and stderr.
     """
+    try:
+        resolve_in_sandbox(SANDBOX_DIR, filename)
+    except ValueError as error:
+        return str(error)
     try:
         result = subprocess.run(
             [

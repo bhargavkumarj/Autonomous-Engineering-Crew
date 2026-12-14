@@ -59,9 +59,12 @@ Every property in that command is load-bearing:
   accidental `while True` in generated code would otherwise hold the whole crew
   forever.
 
-The three file tools are scoped to `SANDBOX_DIR` by construction — they build
-paths as `SANDBOX_DIR / filename`, so there is no path an agent can supply that
-reaches outside.
+The file tools are different: they run on the host, not in the container, so Docker
+does not protect them. Every filename an agent supplies goes through
+`resolve_in_sandbox` (`tools/paths.py`), which resolves `..` and symlinks and then
+refuses anything outside `SANDBOX_DIR`. The refusal is returned to the agent as
+text, so it can correct the path. `tests/test_sandbox_paths.py` covers traversal,
+absolute paths, symlinks, and each tool that takes a filename.
 
 ### What this is not
 
